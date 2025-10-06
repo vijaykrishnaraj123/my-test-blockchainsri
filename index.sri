@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockchain Q&A</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+        background: linear-gradient(135deg, #1f1c2c, #928dab);
+        color: #fff;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+    header { width: 100%; text-align: center; margin-bottom: 30px; }
+    header h1 {
+        font-size: 2.2em;
+        background: linear-gradient(90deg, #00f0ff, #ff00c8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    button {
+        padding: 10px 20px;
+        margin-top: 10px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    button:hover { transform: scale(1.05); }
+    #connectWallet { background: #00ffd5; color: #000; }
+    main { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 30px; }
+    section { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 20px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+    section h2 { margin-bottom: 15px; color: #00ffd5; }
+    textarea { width: 100%; padding: 15px; border-radius: 15px; border: none; resize: none; height: 80px; margin-bottom: 10px; }
+    .question-card { background: rgba(255,255,255,0.1); padding: 15px; margin-bottom: 15px; border-radius: 15px; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+    .answers p { margin-top: 5px; padding-left: 10px; border-left: 3px solid #00ffd5; display: flex; justify-content: space-between; align-items: center; }
+    .answer-btn { background: #ff4081; color: #fff; margin-top: 10px; }
+    .answer-btn:hover { background: #e91e63; }
+    .like-btn { background: #00ffd5; color: #000; border-radius: 5px; padding: 3px 8px; cursor: pointer; margin-left: 10px; }
+    .timestamp { font-size: 0.8em; color: #ccc; margin-top: 5px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🔗 Blockchain Q&A</h1>
+    <button id="connectWallet">Connect Wallet</button>
+</header>
+
+<main>
+    <section>
+        <h2>Ask a Question</h2>
+        <textarea id="questionInput" placeholder="Type your question here..."></textarea>
+        <button id="postQuestion">Post Question</button>
+    </section>
+
+    <section>
+        <h2>Questions & Answers</h2>
+        <div id="questionsList"></div>
+    </section>
+</main>
+
+<script>
+let questions = [];
+
+const questionInput = document.getElementById('questionInput');
+const questionsList = document.getElementById('questionsList');
+const postQuestionBtn = document.getElementById('postQuestion');
+const connectWalletBtn = document.getElementById('connectWallet');
+
+// Wallet connection simulation
+connectWalletBtn.addEventListener('click', async () => {
+    if (window.ethereum) {
+        try {
+            await ethereum.request({ method: 'eth_requestAccounts' });
+            alert('Wallet connected!');
+        } catch(err) {
+            alert('Connection rejected.');
+        }
+    } else {
+        alert('MetaMask not found!');
+    }
+});
+
+// Post question
+postQuestionBtn.addEventListener('click', () => {
+    const text = questionInput.value.trim();
+    if (!text) return alert('Please enter a question.');
+    const question = { id: Date.now(), text, timestamp: new Date(), answers: [] };
+    questions.push(question);
+    questionInput.value = '';
+    renderQuestions();
+});
+
+// Render questions & answers
+function renderQuestions() {
+    questionsList.innerHTML = '';
+    questions.forEach(q => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.innerHTML = `
+            <p><strong>Q:</strong> ${q.text}</p>
+            <div class="timestamp">Posted: ${q.timestamp.toLocaleString()}</div>
+            <div class="answers">
+                ${q.answers.map((a, i) => `
+                    <p>
+                        <span><strong>A:</strong> ${a.text}</span>
+                        <span>
+                            <span class="timestamp">${a.timestamp.toLocaleString()}</span>
+                            <button class="like-btn" onclick="likeAnswer(${q.id}, ${i})">👍 ${a.likes}</button>
+                        </span>
+                    </p>
+                `).join('')}
+            </div>
+            <button class="answer-btn" onclick="answerQuestion(${q.id})">Answer</button>
+        `;
+        questionsList.appendChild(card);
+    });
+}
+
+// Answer a question
+function answerQuestion(id) {
+    const ansText = prompt('Type your answer:');
+    if (!ansText) return;
+    const question = questions.find(q => q.id === id);
+    question.answers.push({ text: ansText, likes: 0, timestamp: new Date() });
+    renderQuestions();
+}
+
+// Like an answer
+function likeAnswer(qId, ansIndex) {
+    const question = questions.find(q => q.id === qId);
+    question.answers[ansIndex].likes += 1;
+    renderQuestions();
+}
+</script>
+
+</body>
+</html>
